@@ -33,10 +33,13 @@ function renderStars() {
   });
 }
 
-function setGoogleLinks() {
-  if (!page) return;
-  document.getElementById("google-link").href = page.googleReviewUrl;
-  document.getElementById("google-link-low").href = page.googleReviewUrl;
+function setGoogleLink() {
+  const link = document.getElementById("google-link");
+  if (!page?.googleReviewUrl) {
+    link.removeAttribute("href");
+    return;
+  }
+  link.href = page.googleReviewUrl;
 }
 
 async function chooseRating(value) {
@@ -47,11 +50,24 @@ async function chooseRating(value) {
   if (value <= 3) {
     high.classList.add("hidden");
     low.classList.remove("hidden");
-    setResult("Tell the owner directly. A public Google review stays available.");
-  } else {
-    low.classList.add("hidden");
-    high.classList.remove("hidden");
-    setResult("Add a short note if you want a draft, then continue to Google.");
+    if (page) {
+      page.googleReviewUrl = undefined;
+      page.showGoogle = false;
+    }
+    setGoogleLink();
+    setResult("Tell the owner directly, we'll make it right.");
+    return;
+  }
+
+  low.classList.add("hidden");
+  high.classList.remove("hidden");
+  setResult("Add a short note if you want a draft, then continue to Google.");
+  try {
+    const access = await api(`/api/feedback/${encodeURIComponent(token)}?rating=${value}`);
+    page = { ...page, ...access };
+    setGoogleLink();
+  } catch (error) {
+    setResult(error.message);
   }
 }
 
@@ -76,7 +92,6 @@ async function load() {
   page = await api(`/api/feedback/${encodeURIComponent(token)}`);
   document.getElementById("company").textContent = page.company;
   document.getElementById("job-line").textContent = `${page.customer} · ${page.job}`;
-  setGoogleLinks();
   renderStars();
 }
 
@@ -92,6 +107,10 @@ document.getElementById("draft-btn").addEventListener("click", async () => {
     });
     document.getElementById("draft").value = result.draft;
     document.getElementById("draft-wrap").classList.remove("hidden");
+    if (result.googleReviewUrl) {
+      page = { ...page, googleReviewUrl: result.googleReviewUrl, showGoogle: true };
+      setGoogleLink();
+    }
     setResult(`Draft ready · ${result.source}. Edit it if you want, then copy it to Google.`);
   } catch (error) {
     setResult(error.message);
@@ -102,6 +121,10 @@ document.getElementById("copy-google").addEventListener("click", async () => {
   const draft = document.getElementById("draft").value.trim();
   if (!draft) {
     setResult("Write or edit the draft before opening Google.");
+    return;
+  }
+  if (!page?.googleReviewUrl) {
+    setResult("The Google review page is available after a 4 or 5 star rating.");
     return;
   }
   const googleWindow = window.open(page.googleReviewUrl, "_blank");
@@ -120,6 +143,25 @@ document.getElementById("copy-google").addEventListener("click", async () => {
     setResult("Copied, just paste it on Google. You publish the review yourself.");
   } catch (error) {
     setResult(error.message);
+  }
+});
+
+document.getElementById("google-link").addEventListener("click", async (event) => {
+  if (!page?.googleReviewUrl || rating < 4) {
+    event.preventDefault();
+    return;
+  }
+  try {
+    await api(`/api/feedback/${encodeURIComponent(token)}/google-click`, {
+      method: "POST",
+      body: JSON.stringify({
+        rating,
+        comment: document.getElementById("high-comment").value,
+        draft: document.getElementById("draft").value,
+      }),
+    });
+  } catch {
+    // Opening Google still matters more than click tracking.
   }
 });
 

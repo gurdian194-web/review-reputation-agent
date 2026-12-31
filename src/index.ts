@@ -130,7 +130,7 @@ app.post("/api/reviews/:id/reply", async (c) => {
   return c.json(await approveReply(appEnv(c.env, originOf(c.req.raw)), c.req.param("id"), body.reply));
 });
 app.get("/api/feedback/:token", async (c) => {
-  const page = await getFeedbackPage(appEnv(c.env, originOf(c.req.raw)), c.req.param("token"));
+  const page = await getFeedbackPage(appEnv(c.env, originOf(c.req.raw)), c.req.param("token"), c.req.query("rating"));
   if (!page) return c.json({ error: "Feedback link not found" }, 404);
   return c.json(page);
 });

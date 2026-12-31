@@ -26,8 +26,14 @@ export function isFeedbackStatus(value: string): value is FeedbackStatus {
   return (FEEDBACK_STATUSES as readonly string[]).includes(value);
 }
 
-export function publicReviewAccess(googleReviewUrl: string): { googleReviewUrl: string; gated: false } {
-  return { googleReviewUrl, gated: false };
+export function publicReviewAccess(
+  googleReviewUrl: string,
+  rating?: number | null,
+): { showGoogle: true; googleReviewUrl: string } | { showGoogle: false } {
+  if (rating != null && isHighRating(rating)) {
+    return { showGoogle: true, googleReviewUrl };
+  }
+  return { showGoogle: false };
 }
 
 export function clickThroughRate(highRatings: number, googleClicks: number): number {

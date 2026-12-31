@@ -12,7 +12,7 @@ export function requestSubject(job: Job, step: RequestStep, company: string): st
   return `Still happy to hear how the ${job.job} went`;
 }
 
-export function fallbackEmail(job: Job, step: RequestStep, company: string, reviewUrl: string, feedbackUrl: string): string {
+export function fallbackEmail(job: Job, step: RequestStep, company: string, feedbackUrl: string): string {
   const name = firstName(job.customer_name);
   const openings: Record<RequestStep, string> = {
     initial: `Hi ${name}, thank you for trusting ${company} with the ${job.job}.`,
@@ -21,27 +21,28 @@ export function fallbackEmail(job: Job, step: RequestStep, company: string, revi
   };
   return [
     openings[step],
-    `If you have a minute, a Google review helps other homeowners find a local crew: ${reviewUrl}`,
-    `You can also tell us privately how it went, whatever your rating: ${feedbackUrl}`,
+    `If you have a minute, tell us how the job went: ${feedbackUrl}`,
     `Thank you,\n${company}`,
     `Sent with Vouch`,
   ].join("\n\n");
 }
 
-export function fallbackSms(job: Job, step: RequestStep, company: string, reviewUrl: string): string {
+export function fallbackSms(job: Job, step: RequestStep, company: string, feedbackUrl: string): string {
   const name = firstName(job.customer_name);
   if (step === "initial") {
-    return `Hi ${name}, thanks for choosing ${company} for the ${job.job}. A Google review helps a local shop: ${reviewUrl}`;
+    return `Hi ${name}, thanks for choosing ${company} for the ${job.job}. Tell us how it went: ${feedbackUrl}`;
   }
   if (step === "day_3") {
-    return `Hi ${name}, following up from ${company} on the ${job.job}. Your Google review is welcome here: ${reviewUrl}`;
+    return `Hi ${name}, following up from ${company} on the ${job.job}. How did it go? ${feedbackUrl}`;
   }
-  return `Hi ${name}, last note from ${company}. If you want to share how the ${job.job} went: ${reviewUrl}`;
+  return `Hi ${name}, last note from ${company}. If you want to share how the ${job.job} went: ${feedbackUrl}`;
 }
+
+const DIRECT_GOOGLE_REVIEW_RE = /https?:\/\/(?:search\.)?google\.com\/local\/writereview[^\s]*/i;
 
 export function sanitizeCopy(text: string, fallback: string, requiredLink: string): string {
   let cleaned = text.replace(/^["']|["']$/g, "").trim();
-  if (cleaned.length < 40 || GATING_RE.test(cleaned)) return fallback;
+  if (cleaned.length < 40 || GATING_RE.test(cleaned) || DIRECT_GOOGLE_REVIEW_RE.test(cleaned)) return fallback;
   if (!cleaned.includes(requiredLink)) cleaned = `${cleaned}\n\n${requiredLink}`;
   return cleaned.slice(0, 1200);
 }
@@ -65,13 +66,13 @@ export function sanitizeReply(text: string, fallback: string): string {
   return cleaned.slice(0, 900);
 }
 
-export function requestPrompt(job: Job, step: RequestStep, company: string, reviewUrl: string, feedbackUrl: string, channel: "email" | "sms"): string {
+export function requestPrompt(job: Job, step: RequestStep, company: string, feedbackUrl: string, channel: "email" | "sms"): string {
   return [
-    `Write a short ${channel} review request from ${company}. Body only.`,
+    `Write a short ${channel} note from ${company} asking the customer how the job went. Body only.`,
     `Customer: ${job.customer_name}. Job: ${job.job}. Sequence step: ${step}.`,
-    `Include this Google review link exactly: ${reviewUrl}`,
-    channel === "email" ? `Also include this private feedback page, available to every customer: ${feedbackUrl}` : "Keep the SMS under 280 characters.",
-    `Every customer may leave a public Google review. Never say the review link is only for happy customers.`,
+    `Include this rating page link exactly: ${feedbackUrl}`,
+    `Do not include a Google review link. The customer rates the job on that page first.`,
+    channel === "sms" ? "Keep the SMS under 280 characters." : "Keep the email short.",
     `Tone: warm, local, and brief. Sign off with the company name.`,
   ].join(" ");
 }

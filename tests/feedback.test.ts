@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { clickThroughRate, isLowRating, parseRating, publicReviewAccess, ratingRoute } from "../src/domain/feedback";
-import { fallbackEmail, sanitizeCopy } from "../src/domain/copy";
+import { fallbackEmail, fallbackSms, sanitizeCopy } from "../src/domain/copy";
 import type { Job } from "../src/domain/types";
 
 const job: Job = {
@@ -20,7 +21,7 @@ const job: Job = {
   updated_at: "2026-12-31T17:00:00.000Z",
 };
 
-describe("ethical feedback page", () => {
+describe("rating page", () => {
   it("treats 1 to 3 stars as a low rating that opens private feedback", () => {
     expect(isLowRating(1)).toBe(true);
     expect(isLowRating(3)).toBe(true);
@@ -37,18 +38,41 @@ describe("ethical feedback page", () => {
     expect(clickThroughRate(2, 1)).toBe(50);
   });
 
-  it("always returns the public Google review link", () => {
-    const access = publicReviewAccess("https://search.google.com/local/writereview?placeid=demo");
-    expect(access.gated).toBe(false);
-    expect(access.googleReviewUrl).toContain("https://");
+  it("returns the Google review link only for 4 and 5 star ratings", () => {
+    const url = "https://search.google.com/local/writereview?placeid=demo";
+    expect(publicReviewAccess(url)).toEqual({ showGoogle: false });
+    expect(publicReviewAccess(url, 2)).toEqual({ showGoogle: false });
+    expect(publicReviewAccess(url, 3)).toEqual({ showGoogle: false });
+    expect(publicReviewAccess(url, 4)).toEqual({ showGoogle: true, googleReviewUrl: url });
+    expect(publicReviewAccess(url, 5).googleReviewUrl).toBe(url);
   });
 
-  it("keeps the Google review link in every request and rejects gating copy", () => {
+  it("sends review requests to the Vouch rating page", () => {
+    const feedbackUrl = "https://example.com/feedback?token=maya";
     const reviewUrl = "https://search.google.com/local/writereview?placeid=demo";
-    const fallback = fallbackEmail(job, "initial", "Harbor & Pine Remodeling", reviewUrl, "https://example.com/feedback.html?token=maya");
-    expect(fallback).toContain(reviewUrl);
-    expect(sanitizeCopy("Thanks, only if you're happy leave a review at " + reviewUrl, fallback, reviewUrl)).toBe(fallback);
-    expect(sanitizeCopy("Hi Maya, a Google review helps: " + reviewUrl + " and you can also write us privately.", fallback, reviewUrl)).toContain(reviewUrl);
-    expect(sanitizeCopy("Hi Maya, thank you for trusting Harbor & Pine with the hall bath. A short Google review would help other homeowners nearby.", fallback, reviewUrl)).toContain(reviewUrl);
+    const email = fallbackEmail(job, "initial", "Harbor & Pine Remodeling", feedbackUrl);
+    const sms = fallbackSms(job, "initial", "Harbor & Pine Remodeling", feedbackUrl);
+    expect(email).toContain(feedbackUrl);
+    expect(email).not.toContain(reviewUrl);
+    expect(email.toLowerCase()).not.toContain("google");
+    expect(sms).toContain(feedbackUrl);
+    expect(sms).not.toContain(reviewUrl);
+    expect(sanitizeCopy("Thanks, only if you're happy leave a review at " + feedbackUrl, email, feedbackUrl)).toBe(email);
+    expect(sanitizeCopy("Hi Maya, a Google review helps: " + reviewUrl, email, feedbackUrl)).toBe(email);
+    expect(sanitizeCopy("Hi Maya, thank you for trusting Harbor & Pine with the hall bath. Tell us how it went.", email, feedbackUrl)).toContain(feedbackUrl);
+  });
+
+  it("keeps Google markup off the unrated and low-rating paths", () => {
+    const html = readFileSync(new URL("../public/feedback.html", import.meta.url), "utf8");
+    const js = readFileSync(new URL("../public/feedback.js", import.meta.url), "utf8");
+    expect(html).not.toContain("google-link-low");
+    expect(html).not.toContain("Or leave a public review on Google");
+    expect(html).not.toContain("A public Google review is always available");
+    expect(html).toContain("Tell the owner directly, we'll make it right");
+    expect(html).toContain('id="google-link"');
+    expect(html).toContain('id="high-panel"');
+    expect(js).toContain("value <= 3");
+    expect(js).toContain("?rating=${value}");
+    expect(js).not.toContain("A public Google review stays available");
   });
 });
