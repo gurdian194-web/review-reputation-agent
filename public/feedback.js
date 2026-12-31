@@ -1,16 +1,12 @@
 const params = new URLSearchParams(window.location.search);
 const token = params.get("token") || "";
+const DRAFT_WAIT_MS = 1200;
 let rating = 0;
 let page = null;
+let openingGoogle = false;
 
 function setResult(text) {
   document.getElementById("result").textContent = text;
-}
-
-function showToast() {
-  const toast = document.getElementById("toast");
-  toast.classList.add("show");
-  window.setTimeout(() => toast.classList.remove("show"), 2400);
 }
 
 async function api(path, options) {
@@ -35,11 +31,61 @@ function renderStars() {
 
 function setGoogleLink() {
   const link = document.getElementById("google-link");
-  if (!page?.googleReviewUrl) {
+  if (!page?.googleReviewUrl || rating < 4) {
     link.removeAttribute("href");
+    link.classList.add("hidden");
     return;
   }
   link.href = page.googleReviewUrl;
+  link.classList.remove("hidden");
+}
+
+async function copyText(text) {
+  if (!text) return false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Clipboard access is optional; Google still opens.
+  }
+  try {
+    const area = document.createElement("textarea");
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    const copied = document.execCommand("copy");
+    area.remove();
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+function waitForDraft(draftPromise) {
+  return Promise.race([
+    draftPromise,
+    new Promise((resolve) => {
+      window.setTimeout(() => resolve(null), DRAFT_WAIT_MS);
+    }),
+  ]);
+}
+
+function recordGoogleClick(draft) {
+  return fetch(`/api/feedback/${encodeURIComponent(token)}/google-click`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    keepalive: true,
+    body: JSON.stringify({ rating, comment: "", draft: draft || "" }),
+  }).catch(() => {
+    // Opening Google still matters more than click tracking.
+  });
+}
+
+function openGoogleReview() {
+  if (!page?.googleReviewUrl || rating < 4) return;
+  window.location.assign(page.googleReviewUrl);
 }
 
 async function chooseRating(value) {
@@ -48,6 +94,7 @@ async function chooseRating(value) {
   const high = document.getElementById("high-panel");
   const low = document.getElementById("private-form");
   if (value <= 3) {
+    openingGoogle = false;
     high.classList.add("hidden");
     low.classList.remove("hidden");
     if (page) {
@@ -61,27 +108,30 @@ async function chooseRating(value) {
 
   low.classList.add("hidden");
   high.classList.remove("hidden");
-  setResult("Add a short note if you want a draft, then continue to Google.");
+  setGoogleLink();
+  setResult("Opening Google…");
+  if (openingGoogle) return;
+  openingGoogle = true;
   try {
+    const draftPromise = api(`/api/feedback/${encodeURIComponent(token)}/draft`, {
+      method: "POST",
+      body: JSON.stringify({ rating: value, comment: "" }),
+    }).catch(() => null);
     const access = await api(`/api/feedback/${encodeURIComponent(token)}?rating=${value}`);
     page = { ...page, ...access };
     setGoogleLink();
+    if (!page.googleReviewUrl) {
+      throw new Error("The Google review page is available after a 4 or 5 star rating.");
+    }
+    const draftResult = await waitForDraft(draftPromise);
+    const draft = typeof draftResult?.draft === "string" ? draftResult.draft.trim() : "";
+    if (draft) await copyText(draft);
+    recordGoogleClick(draft);
+    openGoogleReview();
   } catch (error) {
+    openingGoogle = false;
     setResult(error.message);
   }
-}
-
-async function copyText(text) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const area = document.createElement("textarea");
-  area.value = text;
-  document.body.appendChild(area);
-  area.select();
-  document.execCommand("copy");
-  area.remove();
 }
 
 async function load() {
@@ -95,74 +145,12 @@ async function load() {
   renderStars();
 }
 
-document.getElementById("draft-btn").addEventListener("click", async () => {
-  try {
-    setResult("Writing a draft in your words…");
-    const result = await api(`/api/feedback/${encodeURIComponent(token)}/draft`, {
-      method: "POST",
-      body: JSON.stringify({
-        rating,
-        comment: document.getElementById("high-comment").value,
-      }),
-    });
-    document.getElementById("draft").value = result.draft;
-    document.getElementById("draft-wrap").classList.remove("hidden");
-    if (result.googleReviewUrl) {
-      page = { ...page, googleReviewUrl: result.googleReviewUrl, showGoogle: true };
-      setGoogleLink();
-    }
-    setResult(`Draft ready · ${result.source}. Edit it if you want, then copy it to Google.`);
-  } catch (error) {
-    setResult(error.message);
-  }
-});
-
-document.getElementById("copy-google").addEventListener("click", async () => {
-  const draft = document.getElementById("draft").value.trim();
-  if (!draft) {
-    setResult("Write or edit the draft before opening Google.");
-    return;
-  }
-  if (!page?.googleReviewUrl) {
-    setResult("The Google review page is available after a 4 or 5 star rating.");
-    return;
-  }
-  const googleWindow = window.open(page.googleReviewUrl, "_blank");
-  try {
-    await copyText(draft);
-    showToast();
-    await api(`/api/feedback/${encodeURIComponent(token)}/google-click`, {
-      method: "POST",
-      body: JSON.stringify({
-        rating,
-        comment: document.getElementById("high-comment").value,
-        draft,
-      }),
-    });
-    if (!googleWindow) window.location.assign(page.googleReviewUrl);
-    setResult("Copied, just paste it on Google. You publish the review yourself.");
-  } catch (error) {
-    setResult(error.message);
-  }
-});
-
-document.getElementById("google-link").addEventListener("click", async (event) => {
+document.getElementById("google-link").addEventListener("click", (event) => {
   if (!page?.googleReviewUrl || rating < 4) {
     event.preventDefault();
     return;
   }
-  try {
-    await api(`/api/feedback/${encodeURIComponent(token)}/google-click`, {
-      method: "POST",
-      body: JSON.stringify({
-        rating,
-        comment: document.getElementById("high-comment").value,
-        draft: document.getElementById("draft").value,
-      }),
-    });
-  } catch {
-    // Opening Google still matters more than click tracking.
-  }
+  recordGoogleClick("");
 });
 
 document.getElementById("private-form").addEventListener("submit", async (event) => {

@@ -71,8 +71,29 @@ describe("rating page", () => {
     expect(html).toContain("Tell the owner directly, we'll make it right");
     expect(html).toContain('id="google-link"');
     expect(html).toContain('id="high-panel"');
+    expect(html).toContain("Opening Google");
+    expect(html).not.toContain("Copy and open Google");
+    expect(html).not.toContain("Write my review draft");
     expect(js).toContain("value <= 3");
     expect(js).toContain("?rating=${value}");
+    expect(js).toContain("Opening Google");
+    expect(js).toContain("window.location.assign(page.googleReviewUrl)");
+    expect(js).not.toContain("Copy and open Google");
     expect(js).not.toContain("A public Google review stays available");
+    expect(js).not.toContain("search.google.com/local/writereview");
+  });
+
+  it("opens Google immediately after a 4 or 5 star tap", () => {
+    const js = readFileSync(new URL("../public/feedback.js", import.meta.url), "utf8");
+    const highRatingBlock = js.slice(js.indexOf("low.classList.add(\"hidden\")"));
+    expect(highRatingBlock).toContain("Opening Google");
+    expect(highRatingBlock).toContain("?rating=${value}");
+    expect(highRatingBlock).toContain("openGoogleReview()");
+    expect(highRatingBlock).toContain("/draft");
+    expect(js).toContain("function openGoogleReview()");
+    expect(js).toContain("navigator.clipboard");
+    expect(js).toContain("if (value <= 3)");
+    expect(js).toContain("private-form");
+    expect(js).not.toContain("googleapis.com/google/reviews");
   });
 });

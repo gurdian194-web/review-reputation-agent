@@ -1,6 +1,6 @@
 # Vouch — AI Review & Reputation Agent
 
-Vouch is a review desk for small US contractors and local businesses. When a job is marked complete, Llama writes a short review request that points the customer to the Vouch rating page. Follow-ups go out on day 3 and day 7 unless the customer has already reviewed. A 4 or 5 star rating shows the Google review path: the customer can turn a short note into a draft they edit, copy, and paste on Google themselves. A 1 to 3 star rating opens private feedback for the owner, stores the customer's words unchanged, and creates an urgent alert plus a call task. The Google review link appears only after a 4 or 5 star tap.
+Vouch is a review desk for small US contractors and local businesses. When a job is marked complete, Llama writes a short review request that points the customer to the Vouch rating page. Follow-ups go out on day 3 and day 7 unless the customer has already reviewed. A 4 or 5 star rating opens the business Google review page immediately. Vouch may copy a Llama draft to the clipboard when the browser allows it. The customer still publishes the review on Google. A 1 to 3 star rating opens private feedback for the owner, stores the customer's words unchanged, and creates an urgent alert plus a call task. The Google review link appears only after a 4 or 5 star tap.
 
 **Live demo:** [https://review-reputation-agent.gurdian194.workers.dev](https://review-reputation-agent.gurdian194.workers.dev)
 
@@ -20,7 +20,7 @@ Vouch asks every customer how the job went on one rating page, then routes the n
 Vouch keeps that path in one Worker:
 
 1. **Ask after the job.** Marking a job complete writes a personalized email and SMS with the Vouch rating page link (`/feedback?token=...`). Follow-ups go out on day 3 and day 7. The sequence stops once a review is matched to that customer.
-2. **Route the rating.** Before a star is chosen, the page asks only for a rating. A 4 or 5 star tap offers a Llama draft in the customer's own words and shows the Google review button. The customer edits the draft, Vouch copies it, and the Google review page opens. The customer publishes the review. A 1 to 3 star tap opens private feedback: "Tell the owner directly, we'll make it right." Those notes are never rewritten and never auto-posted. The 1–3 star path does not mention Google.
+2. **Route the rating.** Before a star is chosen, the page asks only for a rating. A 4 or 5 star tap opens the Google review page right away, with no second click. Vouch can generate a Llama draft in the background and copy it if the browser allows. The customer publishes the review on Google. A 1 to 3 star tap opens private feedback: "Tell the owner directly, we'll make it right." Those notes are never rewritten and never auto-posted. The 1–3 star path does not mention Google.
 3. **Recover the customer.** Private feedback creates an urgent owner alert and a "Call this customer" task with a Llama summary and a suggested recovery action. The inbox tracks new, contacted, and resolved, with owner notes.
 4. **Read incoming reviews.** Paste or import Google reviews. Llama classifies sentiment and topics and drafts a public reply the owner can edit.
 5. **Show the desk.** Rating trend, topics, private feedback count, recovered customers, and the share of 4–5 star ratings that clicked through to Google.
@@ -31,7 +31,7 @@ Demo mode logs every email and SMS to the outbox. Nothing is sent to a real inbo
 
 - Every completed job gets the same Vouch rating page link.
 - The Google review link stays hidden until the customer taps 4 or 5 stars.
-- High ratings can get a draft. The customer still writes, edits, copies, and publishes the review.
+- A 4 or 5 star tap navigates to Google immediately. A draft may be copied in the background. The customer still publishes the review.
 - Low ratings open private feedback first, stored exactly as the customer wrote it.
 - The owner recovers the job by calling. Vouch never posts a review on the customer's behalf.
 
@@ -101,7 +101,7 @@ The suite covers the day 3 / day 7 request sequence, the rating flow, sentiment,
 ## Demo script
 
 1. Open the dashboard and check rating trend, private feedback, recovered customers, and Google click-through.
-2. Open Maya's rating page, confirm there is no Google link yet, tap 5 stars, write a short note, and generate a draft. Copy it and confirm the Google link opens.
+2. Open Maya's rating page, confirm there is no Google link yet, tap 5 stars, and confirm the Google review page opens immediately.
 3. Open another rating page, tap 2 stars, send private feedback, and confirm the owner alert. The 2-star path shows only the private note to the owner.
 4. In the private inbox, add a note and resolve the item.
 5. Use **Reset sample data** to restore the seeded shop.
