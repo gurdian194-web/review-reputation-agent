@@ -162,7 +162,7 @@ export async function seedDemo(db: SqlDb, today = todayUtc()): Promise<void> {
         step,
         "email",
         `Review request for ${row.job}`,
-        `Seeded ${step} request for ${row.customer}. Google review: ${COMPANY.googleReviewUrl}`,
+        `Seeded ${step} request for ${row.customer}. Tell us how the job went: /feedback?token=${tokenFor(row.customer)}`,
         "seed",
         `${sentDay}T16:00:00.000Z`,
       ).run();

@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it } from "vitest";
-import { analyzeReviews, completeJob, createJob, importReview, listDashboard, runRequests, submitFeedback, type AppEnv } from "../src/app";
+import { analyzeReviews, completeJob, createJob, getFeedbackPage, importReview, listDashboard, listOutbox, runRequests, submitFeedback, type AppEnv } from "../src/app";
 import { SCHEMA } from "../src/schema";
 import { LogEmailProvider } from "../src/providers/email";
 import { ScriptedLlmProvider } from "../src/providers/llm";
@@ -53,12 +53,27 @@ describe("review desk workflow", () => {
     const dashBefore = await listDashboard(env);
     expect(dashBefore.tasks.some((task) => task.title === "Call Riley Quinn")).toBe(true);
 
+    const unrated = await getFeedbackPage(env, "maya-ellison");
+    expect(unrated?.showGoogle).toBe(false);
+    expect(unrated?.googleReviewUrl).toBeUndefined();
+    const lowPage = await getFeedbackPage(env, "maya-ellison", 2);
+    expect(lowPage?.showGoogle).toBe(false);
+    expect(lowPage?.googleReviewUrl).toBeUndefined();
+    const highPage = await getFeedbackPage(env, "maya-ellison", 5);
+    expect(highPage?.showGoogle).toBe(true);
+    expect(highPage?.googleReviewUrl).toContain("https://");
+
+    const outbox = await listOutbox(env);
+    expect(outbox.messages.length).toBeGreaterThan(0);
+    expect(outbox.messages.every((item) => String(item.body).includes("/feedback?token="))).toBe(true);
+    expect(outbox.messages.every((item) => !String(item.body).includes("search.google.com/local/writereview"))).toBe(true);
+
     const feedback = await submitFeedback(env, "maya-ellison", {
       rating: 2,
       comment: "The grout is uneven and the crew left debris in the hall.",
     });
-    expect(feedback.gated).toBe(false);
-    expect(feedback.googleReviewUrl).toContain("https://");
+    expect(feedback.showGoogle).toBe(false);
+    expect(feedback.googleReviewUrl).toBeUndefined();
     expect(feedback.privateFormOpened).toBe(true);
 
     const dashAfter = await listDashboard(env);

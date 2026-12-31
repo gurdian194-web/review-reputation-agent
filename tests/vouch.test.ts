@@ -38,7 +38,7 @@ describe("Vouch rating flow", () => {
       comment: "Cabinets look sharp and the crew cleaned up.",
     });
     expect(draft.route).toBe("google");
-    expect(draft.gated).toBe(false);
+    expect(draft.showGoogle).toBe(true);
     expect(draft.googleReviewUrl).toContain("https://");
     expect(draft.draft.length).toBeGreaterThan(24);
     expect(draft.customerEdits).toBe(true);
@@ -51,8 +51,9 @@ describe("Vouch rating flow", () => {
     const result = await submitFeedback(env, "maya-ellison", { rating: 2, comment });
     expect(result.route).toBe("private");
     expect(result.comment).toBe(comment);
-    expect(result.gated).toBe(false);
-    expect(result.googleReviewUrl).toContain("https://");
+    expect(result.showGoogle).toBe(false);
+    expect(result.googleReviewUrl).toBeUndefined();
+    expect(result.message.toLowerCase()).not.toContain("google");
 
     const stored = await env.db.prepare("SELECT comment, status FROM feedback WHERE job_id = (SELECT id FROM jobs WHERE feedback_token = ?)").bind("maya-ellison").first<{ comment: string; status: string }>();
     expect(stored?.comment).toBe(comment);

@@ -150,7 +150,7 @@ async function googleReviewUrl(db: SqlDb): Promise<string> {
 }
 
 function feedbackUrl(origin: string, token: string): string {
-  return `${origin.replace(/\/$/, "")}/feedback.html?token=${encodeURIComponent(token)}`;
+  return `${origin.replace(/\/$/, "")}/feedback?token=${encodeURIComponent(token)}`;
 }
 
 function newToken(): string {
@@ -186,29 +186,28 @@ export async function bootstrap(env: AppEnv): Promise<void> {
 
 async function writeRequest(env: AppEnv, job: Job, step: RequestStep, today: string): Promise<{ source: string; subject: string }> {
   const company = await companyName(env.db);
-  const reviewUrl = await googleReviewUrl(env.db);
   const pageUrl = feedbackUrl(env.publicOrigin, job.feedback_token);
-  const emailFallback = fallbackEmail(job, step, company, reviewUrl, pageUrl);
-  const smsFallback = fallbackSms(job, step, company, reviewUrl);
+  const emailFallback = fallbackEmail(job, step, company, pageUrl);
+  const smsFallback = fallbackSms(job, step, company, pageUrl);
   let emailBody = emailFallback;
   let smsBody = smsFallback;
   let source = "fallback";
 
   try {
     const draftedEmail = await env.llm.complete([
-      { role: "system", content: "You write short review requests for a US remodeling contractor. Every customer may leave a public Google review." },
-      { role: "user", content: requestPrompt(job, step, company, reviewUrl, pageUrl, "email") },
+      { role: "system", content: "You write short notes asking a customer how a remodeling job went. Point them to the shop's rating page." },
+      { role: "user", content: requestPrompt(job, step, company, pageUrl, "email") },
     ]);
-    const cleanedEmail = sanitizeCopy(draftedEmail, emailFallback, reviewUrl);
+    const cleanedEmail = sanitizeCopy(draftedEmail, emailFallback, pageUrl);
     if (cleanedEmail !== emailFallback && env.llm.name === "workers-ai") {
       emailBody = cleanedEmail;
       source = "workers-ai";
     }
     const draftedSms = await env.llm.complete([
-      { role: "system", content: "You write short SMS review requests. Include the Google review link. Never gate who may review." },
-      { role: "user", content: requestPrompt(job, step, company, reviewUrl, pageUrl, "sms") },
+      { role: "system", content: "You write short SMS notes asking how a job went. Include the rating page link." },
+      { role: "user", content: requestPrompt(job, step, company, pageUrl, "sms") },
     ]);
-    const cleanedSms = sanitizeCopy(draftedSms, smsFallback, reviewUrl);
+    const cleanedSms = sanitizeCopy(draftedSms, smsFallback, pageUrl);
     if (cleanedSms !== smsFallback && env.llm.name === "workers-ai") {
       smsBody = cleanedSms;
       source = "workers-ai";
@@ -443,18 +442,19 @@ export async function getJobDetail(env: AppEnv, jobId: string) {
   };
 }
 
-export async function getFeedbackPage(env: AppEnv, token: string) {
+export async function getFeedbackPage(env: AppEnv, token: string, ratingValue?: unknown) {
   await bootstrap(env);
   const row = await env.db.prepare("SELECT * FROM jobs WHERE feedback_token = ?").bind(clip(token, 40)).first<Record<string, unknown>>();
   if (!row) return null;
   const job = asJob(row);
   const reviewUrl = await googleReviewUrl(env.db);
+  const rating = ratingValue == null || ratingValue === "" ? null : parseRating(ratingValue);
   return {
     company: await companyName(env.db),
     customer: job.customer_name,
     job: job.job,
     token: job.feedback_token,
-    ...publicReviewAccess(reviewUrl),
+    ...publicReviewAccess(reviewUrl, rating),
     lowRatingOpensPrivateForm: true,
     product: "Vouch",
   };
@@ -499,7 +499,7 @@ export async function draftReview(env: AppEnv, token: string, input: Record<stri
     draft,
     source,
     customerEdits: true,
-    ...publicReviewAccess(reviewUrl),
+    ...publicReviewAccess(reviewUrl, rating),
   };
 }
 
@@ -513,7 +513,7 @@ export async function recordGoogleClick(env: AppEnv, token: string, input: Recor
   await env.db.prepare(
     "INSERT INTO rating_events (id, job_id, rating, comment, draft, google_clicked, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
   ).bind(id(), job.id, rating, comment || null, draft || null, 1, nowIso()).run();
-  return { ok: true, rating, ...publicReviewAccess(await googleReviewUrl(env.db)) };
+  return { ok: true, rating, ...publicReviewAccess(await googleReviewUrl(env.db), rating) };
 }
 
 export async function submitFeedback(env: AppEnv, token: string, input: Record<string, unknown>) {
@@ -534,7 +534,7 @@ export async function submitFeedback(env: AppEnv, token: string, input: Record<s
       rating,
       route: ratingRoute(rating),
       privateFormOpened: false,
-      ...publicReviewAccess(page.googleReviewUrl),
+      ...publicReviewAccess(await googleReviewUrl(env.db), rating),
       message: "Thank you. You can leave a public Google review.",
     };
   }
@@ -594,8 +594,8 @@ export async function submitFeedback(env: AppEnv, token: string, input: Record<s
     summary: recovery.summary,
     recoveryAction: recovery.recovery,
     llmSource: source,
-    ...publicReviewAccess(page.googleReviewUrl),
-    message: "Thank you. The owner was alerted and will follow up. You can still leave a public Google review.",
+    ...publicReviewAccess(await googleReviewUrl(env.db), rating),
+    message: "Thank you. The owner was alerted and will follow up.",
   };
 }
 
