@@ -1,0 +1,28 @@
+{
+  "name": "review-reputation-agent",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Vouch — AI Review & Reputation Agent for small US contractors and local businesses.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Iker Gurdian",
+  "scripts": {
+    "css": "tailwindcss -i ./src/styles/input.css -o ./public/styles.css --minify",
+    "build": "npm run css && tsc --noEmit",
+    "dev": "npm run css && wrangler dev --port 8787 --ip 127.0.0.1",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "deploy": "npm run build && wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261227.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "hono": "^5.0.6"
+  }
+}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vouch — AI Review & Reputation Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="icon" href="/favicon.svg" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="min-h-screen overflow-x-hidden">
+  <div class="mx-auto flex min-h-screen w-full max-w-[1480px]">
+    <aside class="hidden w-64 shrink-0 border-r border-white/10 px-5 py-6 md:flex md:flex-col">
+      <div class="flex items-center gap-3">
+        <img src="/favicon.svg" alt="" class="h-9 w-9" />
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.22em] text-indigo-200/70">Vouch</p>
+          <h1 class="text-lg font-semibold tracking-tight">Reputation</h1>
+        </div>
+      </div>
+      <p class="mt-4 text-sm leading-6 text-[#9aa3b5]">AI review and reputation agent for Harbor & Pine.</p>
+      <nav class="mt-8 space-y-1 text-sm">
+        <button data-view="dashboard" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Dashboard</button>
+        <button data-view="inbox" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Private inbox</button>
+        <button data-view="jobs" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Jobs</button>
+        <button data-view="reviews" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Reviews</button>
+        <button data-view="alerts" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Alerts</button>
+        <button data-view="outbox" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Outbox</button>
+        <button data-view="import" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Import review</button>
+      </nav>
+      <div class="mt-auto space-y-2 pt-8 text-sm">
+        <button id="run-requests" class="btn btn-primary w-full rounded-xl px-3 py-2 font-medium">Run today's requests</button>
+        <button id="analyze-reviews" class="btn w-full rounded-xl border border-white/10 px-3 py-2">Analyze new reviews</button>
+        <button id="reset-demo" class="btn w-full rounded-xl border border-white/10 px-3 py-2 text-[#9aa3b5]">Reset sample data</button>
+      </div>
+    </aside>
+
+    <main class="min-w-0 flex-1 px-4 py-5 md:px-8">
+      <header class="mb-5 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-[0.2em] text-indigo-200/70">Vouch — AI Review & Reputation Agent</p>
+          <h2 id="view-title" class="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h2>
+        </div>
+        <p id="status" class="text-sm text-[#9aa3b5]">Loading the desk…</p>
+      </header>
+
+      <div class="mb-4 flex flex-wrap gap-2 md:hidden">
+        <button data-view="dashboard" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Dashboard</button>
+        <button data-view="inbox" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Inbox</button>
+        <button data-view="jobs" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Jobs</button>
+        <button data-view="reviews" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Reviews</button>
+        <button data-view="alerts" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Alerts</button>
+        <button data-view="outbox" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Outbox</button>
+        <button data-view="import" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Import</button>
+        <button id="run-requests-mobile" class="btn btn-primary rounded-full px-3 py-1 text-sm font-medium">Run requests</button>
+        <button id="analyze-reviews-mobile" class="rounded-full border border-white/10 px-3 py-1 text-sm">Analyze</button>
+      </div>
+
+      <section id="metrics" class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="skeleton h-24"></div>
+        <div class="skeleton h-24"></div>
+        <div class="skeleton h-24"></div>
+        <div class="skeleton h-24"></div>
+      </section>
+      <section id="view">
+        <div class="grid gap-4 xl:grid-cols-2">
+          <div class="skeleton h-56"></div>
+          <div class="skeleton h-56"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="drawer" class="fixed inset-y-0 right-0 z-20 hidden w-full max-w-xl overflow-y-auto border-l border-white/10 bg-[#0c0e16]/95 p-6 shadow-2xl backdrop-blur-xl"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
