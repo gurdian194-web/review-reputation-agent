@@ -5,8 +5,14 @@ let rating = 0;
 let page = null;
 let openingGoogle = false;
 
-function setResult(text) {
-  document.getElementById("result").textContent = text;
+const RATING_WORDS = ["", "Poor", "Fair", "Okay", "Great", "Outstanding"];
+const STAR_PATH = "m12 2.6 2.9 5.9 6.5.95-4.7 4.6 1.1 6.45L12 17.45l-5.8 3.05 1.1-6.45-4.7-4.6 6.5-.95z";
+
+function setResult(text, isError = false) {
+  const el = document.getElementById("result");
+  el.textContent = text;
+  el.classList.toggle("is-error", isError);
+  el.classList.toggle("sr-only", !isError);
 }
 
 async function api(path, options) {
@@ -19,14 +25,38 @@ async function api(path, options) {
   return payload;
 }
 
+function setRatingWord(value) {
+  const word = document.getElementById("rate-word");
+  word.textContent = RATING_WORDS[value] || "";
+  word.classList.toggle("is-high", value >= 4);
+  word.classList.toggle("is-low", value > 0 && value <= 3);
+}
+
+function previewStars(value) {
+  document.querySelectorAll("#stars .star").forEach((star) => {
+    star.classList.toggle("is-preview", value > 0 && Number(star.dataset.rating) <= value);
+  });
+  setRatingWord(value || rating);
+}
+
 function renderStars() {
   const root = document.getElementById("stars");
+  root.classList.remove("is-loading");
+  root.classList.toggle("is-low", rating > 0 && rating <= 3);
   root.innerHTML = [1, 2, 3, 4, 5].map((value) => `
-    <button type="button" class="star ${rating >= value ? "is-on" : ""}" data-rating="${value}" aria-label="${value} stars" aria-pressed="${rating === value}">★</button>
+    <button type="button" class="star ${rating >= value ? "is-on" : ""}" data-rating="${value}" aria-label="${value} star${value === 1 ? "" : "s"}, ${RATING_WORDS[value]}" aria-pressed="${rating === value}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="${STAR_PATH}"/></svg>
+    </button>
   `).join("");
   root.querySelectorAll("button").forEach((button) => {
-    button.onclick = () => chooseRating(Number(button.dataset.rating));
+    const value = Number(button.dataset.rating);
+    button.onclick = () => chooseRating(value);
+    button.onmouseenter = () => previewStars(value);
+    button.onfocus = () => previewStars(value);
+    button.onblur = () => previewStars(0);
   });
+  root.onmouseleave = () => previewStars(0);
+  setRatingWord(rating);
 }
 
 function setGoogleLink() {
@@ -38,6 +68,14 @@ function setGoogleLink() {
   }
   link.href = page.googleReviewUrl;
   link.classList.remove("hidden");
+}
+
+function restartProgress() {
+  const bar = document.querySelector("#high-panel .c-progress span");
+  if (!bar) return;
+  bar.style.animation = "none";
+  void bar.offsetWidth;
+  bar.style.animation = "";
 }
 
 async function copyText(text) {
@@ -93,6 +131,7 @@ async function chooseRating(value) {
   renderStars();
   const high = document.getElementById("high-panel");
   const low = document.getElementById("private-form");
+  document.getElementById("private-done").classList.add("hidden");
   if (value <= 3) {
     openingGoogle = false;
     high.classList.add("hidden");
@@ -102,12 +141,15 @@ async function chooseRating(value) {
       page.showGoogle = false;
     }
     setGoogleLink();
-    setResult("Tell the owner directly, we'll make it right.");
+    setResult("Private note opened. Only the owner will read it.");
+    window.setTimeout(() => document.getElementById("comment").focus({ preventScroll: true }), 320);
+    low.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "nearest" });
     return;
   }
 
   low.classList.add("hidden");
   high.classList.remove("hidden");
+  restartProgress();
   setGoogleLink();
   setResult("Opening Google…");
   if (openingGoogle) return;
@@ -130,18 +172,41 @@ async function chooseRating(value) {
     openGoogleReview();
   } catch (error) {
     openingGoogle = false;
-    setResult(error.message);
+    setResult(error.message, true);
   }
+}
+
+function monogram(name) {
+  return String(name || "")
+    .replace(/&/g, " ")
+    .split(/\s+/)
+    .filter((part) => part && !/^(remodeling|llc|inc|co)$/i.test(part))
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "•";
+}
+
+function showInvalid(message) {
+  const line = document.getElementById("job-line");
+  line.classList.remove("sk");
+  line.textContent = message;
+  const stars = document.getElementById("stars");
+  stars.classList.remove("is-loading");
+  stars.closest(".rate").classList.add("hidden");
 }
 
 async function load() {
   if (!token) {
-    document.getElementById("job-line").textContent = "Open this page from a review request link.";
+    showInvalid("Open this page from a review request link.");
     return;
   }
   page = await api(`/api/feedback/${encodeURIComponent(token)}`);
   document.getElementById("company").textContent = page.company;
-  document.getElementById("job-line").textContent = `${page.customer} · ${page.job}`;
+  document.getElementById("monogram").textContent = monogram(page.company);
+  document.title = `How did the job go? · ${page.company}`;
+  const line = document.getElementById("job-line");
+  line.classList.remove("sk");
+  line.textContent = `${page.customer} · ${page.job}`;
   renderStars();
 }
 
@@ -153,20 +218,43 @@ document.getElementById("google-link").addEventListener("click", (event) => {
   recordGoogleClick("");
 });
 
+const commentField = document.getElementById("comment");
+commentField.addEventListener("input", () => {
+  document.getElementById("comment-count").textContent = String(commentField.value.length);
+});
+
 document.getElementById("private-form").addEventListener("submit", async (event) => {
   event.preventDefault();
+  const form = event.currentTarget;
+  const submit = document.getElementById("private-submit");
+  const comment = commentField.value;
+  if (!comment.trim()) {
+    setResult("Write a few words so the owner knows what to fix.", true);
+    commentField.focus();
+    return;
+  }
+  const label = submit.innerHTML;
+  submit.disabled = true;
+  submit.innerHTML = `Sending… <span class="spin" aria-hidden="true"></span>`;
   try {
-    const comment = document.getElementById("comment").value;
     const result = await api(`/api/feedback/${encodeURIComponent(token)}`, {
       method: "POST",
       body: JSON.stringify({ rating, comment }),
     });
     setResult(result.message);
+    form.classList.add("hidden");
+    const done = document.getElementById("private-done");
+    if (result.message) document.getElementById("done-line").textContent = result.message;
+    done.classList.remove("hidden");
+    done.focus({ preventScroll: true });
   } catch (error) {
-    setResult(error.message);
+    setResult(error.message, true);
+  } finally {
+    submit.disabled = false;
+    submit.innerHTML = label;
   }
 });
 
 load().catch((error) => {
-  document.getElementById("job-line").textContent = error.message;
+  showInvalid(error.message);
 });

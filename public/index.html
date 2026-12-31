@@ -1,79 +1,90 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Vouch — AI Review & Reputation Agent</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Vouch — Reputation desk</title>
+  <meta name="description" content="Vouch routes every rating down the right road: happy customers to Google, unhappy ones to the owner, privately." />
+  <meta name="theme-color" content="#eef0f3" />
+  <script>
+    try {
+      const saved = localStorage.getItem("vouch-theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch {}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..700&family=Geist+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="icon" href="/favicon.svg" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body class="min-h-screen overflow-x-hidden">
-  <div class="mx-auto flex min-h-screen w-full max-w-[1480px]">
-    <aside class="hidden w-64 shrink-0 border-r border-white/10 px-5 py-6 md:flex md:flex-col">
-      <div class="flex items-center gap-3">
-        <img src="/favicon.svg" alt="" class="h-9 w-9" />
-        <div>
-          <p class="text-[11px] uppercase tracking-[0.22em] text-indigo-200/70">Vouch</p>
-          <h1 class="text-lg font-semibold tracking-tight">Reputation</h1>
-        </div>
-      </div>
-      <p class="mt-4 text-sm leading-6 text-[#9aa3b5]">AI review and reputation agent for Harbor & Pine.</p>
-      <nav class="mt-8 space-y-1 text-sm">
-        <button data-view="dashboard" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Dashboard</button>
-        <button data-view="inbox" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Private inbox</button>
-        <button data-view="jobs" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Jobs</button>
-        <button data-view="reviews" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Reviews</button>
-        <button data-view="alerts" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Alerts</button>
-        <button data-view="outbox" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Outbox</button>
-        <button data-view="import" class="nav-btn w-full rounded-xl px-3 py-2 text-left">Import review</button>
-      </nav>
-      <div class="mt-auto space-y-2 pt-8 text-sm">
-        <button id="run-requests" class="btn btn-primary w-full rounded-xl px-3 py-2 font-medium">Run today's requests</button>
-        <button id="analyze-reviews" class="btn w-full rounded-xl border border-white/10 px-3 py-2">Analyze new reviews</button>
-        <button id="reset-demo" class="btn w-full rounded-xl border border-white/10 px-3 py-2 text-[#9aa3b5]">Reset sample data</button>
-      </div>
-    </aside>
+<body class="desk">
+  <a href="#view" class="skip-link sr-only-focusable">Skip to content</a>
+  <div class="topbar-progress" id="progress" aria-hidden="true"></div>
 
-    <main class="min-w-0 flex-1 px-4 py-5 md:px-8">
-      <header class="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p class="text-[11px] uppercase tracking-[0.2em] text-indigo-200/70">Vouch — AI Review & Reputation Agent</p>
-          <h2 id="view-title" class="mt-1 text-3xl font-semibold tracking-tight md:text-4xl">Dashboard</h2>
-        </div>
-        <p id="status" class="text-sm text-[#9aa3b5]">Loading the desk…</p>
-      </header>
-
-      <div class="mb-4 flex flex-wrap gap-2 md:hidden">
-        <button data-view="dashboard" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Dashboard</button>
-        <button data-view="inbox" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Inbox</button>
-        <button data-view="jobs" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Jobs</button>
-        <button data-view="reviews" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Reviews</button>
-        <button data-view="alerts" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Alerts</button>
-        <button data-view="outbox" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Outbox</button>
-        <button data-view="import" class="nav-btn rounded-full border border-white/10 px-3 py-1 text-sm">Import</button>
-        <button id="run-requests-mobile" class="btn btn-primary rounded-full px-3 py-1 text-sm font-medium">Run requests</button>
-        <button id="analyze-reviews-mobile" class="rounded-full border border-white/10 px-3 py-1 text-sm">Analyze</button>
+  <header class="mast">
+    <span class="sr-only" id="view-title" aria-live="polite">Overview</span>
+    <div class="mast-row">
+      <a class="wordmark" href="/" aria-label="Vouch home">
+        <svg class="mark draw" width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
+          <path class="arm-public" d="M16 24 8.5 8" stroke-width="4" />
+          <path class="arm-private" d="M16 24 23.5 8" stroke-width="4" />
+          <circle class="node" cx="16" cy="24" r="2.6" />
+        </svg>
+        <span>Vouch</span>
+      </a>
+      <button class="ws" type="button" data-cmdk aria-label="Open command menu">
+        <span class="ws-name" id="ws-name">Harbor &amp; Pine</span>
+        <span class="ws-city mono" id="ws-city">Seattle, WA</span>
+      </button>
+      <div class="mast-actions">
+        <p id="status" class="status-line hide-sm" role="status" aria-live="polite"><span class="live-dot" aria-hidden="true"></span><span id="status-text">Loading the desk…</span></p>
+        <button class="btn btn-quiet btn-sm hide-sm" type="button" data-cmdk><span data-icon="search"></span>Search<span class="kbd">Ctrl K</span></button>
+        <button class="btn btn-quiet btn-icon" type="button" id="theme-toggle" aria-label="Switch light or dark"><span data-icon="theme"></span></button>
+        <button id="analyze-reviews" class="btn hide-sm" type="button"><span data-icon="spark"></span>Analyze reviews</button>
+        <button id="run-requests" class="btn btn-primary" type="button"><span data-icon="send"></span><span class="hide-sm">Run today's requests</span><span class="show-sm">Run</span></button>
       </div>
+    </div>
+    <nav class="index" id="nav" aria-label="Sections">
+      <button data-view="dashboard" class="nav-btn"><span class="idx">01</span>Overview</button>
+      <button data-view="inbox" class="nav-btn"><span class="idx">02</span>Private inbox<span class="count sky" data-count="inbox"></span></button>
+      <button data-view="reviews" class="nav-btn"><span class="idx">03</span>Reviews<span class="count" data-count="reviews"></span></button>
+      <button data-view="jobs" class="nav-btn"><span class="idx">04</span>Jobs</button>
+      <button data-view="alerts" class="nav-btn"><span class="idx">05</span>Alerts &amp; calls<span class="count danger" data-count="alerts"></span></button>
+      <button data-view="outbox" class="nav-btn"><span class="idx">06</span>Outbox</button>
+      <button data-view="import" class="nav-btn"><span class="idx">07</span>Import</button>
+      <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
+      <button id="reset-demo" class="btn btn-quiet btn-sm reset" type="button"><span data-icon="reset"></span>Reset sample data</button>
+    </nav>
+  </header>
 
-      <section id="metrics" class="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div class="skeleton h-24"></div>
-        <div class="skeleton h-24"></div>
-        <div class="skeleton h-24"></div>
-        <div class="skeleton h-24"></div>
-      </section>
-      <section id="view">
-        <div class="grid gap-4 xl:grid-cols-2">
-          <div class="skeleton h-56"></div>
-          <div class="skeleton h-56"></div>
-        </div>
-      </section>
-    </main>
+  <main class="content" id="view" tabindex="-1">
+
+    <div class="sk" style="width:160px;height:12px;margin-top:8px"></div>
+    <div class="sk" style="width:min(520px,80%);height:56px;margin-top:14px"></div>
+    <div class="sk" style="width:100%;height:320px;margin-top:32px"></div>
+    <div class="sk" style="width:100%;height:96px;margin-top:16px"></div>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <button data-view="dashboard"><span data-icon="overview"></span>Overview</button>
+    <button data-view="inbox"><span data-icon="inbox"></span>Inbox<i class="badge" data-badge="inbox" hidden></i></button>
+    <button data-view="reviews"><span data-icon="reviews"></span>Reviews</button>
+    <button data-view="jobs"><span data-icon="jobs"></span>Jobs</button>
+    <button data-cmdk type="button"><span data-icon="menu"></span>More</button>
+  </nav>
+
+  <div class="scrim" id="scrim"></div>
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title"></aside>
+
+  <div class="cmdk-wrap" id="cmdk" role="dialog" aria-modal="true" aria-label="Command menu">
+    <div class="cmdk">
+      <input id="cmdk-input" type="text" placeholder="Jump to a section or run an action…" autocomplete="off" aria-controls="cmdk-list" />
+      <ul id="cmdk-list" role="listbox"></ul>
+    </div>
   </div>
 
-  <div id="drawer" class="fixed inset-y-0 right-0 z-20 hidden w-full max-w-xl overflow-y-auto border-l border-white/10 bg-[#0c0e16]/95 p-6 shadow-2xl backdrop-blur-xl"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
   <script src="/app.js"></script>
 </body>
 </html>
