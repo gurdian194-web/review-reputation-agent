@@ -29,19 +29,9 @@
     </section>
 
     <section id="high-panel" class="glass rise mt-4 hidden rounded-[28px] p-5">
-      <h2 class="text-xl font-semibold tracking-tight">Want a head start?</h2>
-      <p class="mt-2 text-sm leading-6 text-[#9aa3b5]">Add a short note. Llama turns it into a draft in your words. You can edit it, then paste it on Google.</p>
-      <label class="mt-4 block text-sm">Your note
-        <textarea id="high-comment" class="mt-1 w-full rounded-2xl p-3" rows="3" maxlength="1200" placeholder="The bath looks great and the crew was careful."></textarea>
-      </label>
-      <button id="draft-btn" class="btn btn-primary mt-4 w-full rounded-2xl px-4 py-3 font-medium" type="button">Write my review draft</button>
-      <a id="google-link" class="btn mt-3 inline-flex w-full items-center justify-center rounded-2xl border border-white/10 px-4 py-3 text-sm font-medium" href="#" target="_blank" rel="noopener noreferrer">Leave a review on Google</a>
-      <div id="draft-wrap" class="mt-4 hidden">
-        <label class="block text-sm">Review draft
-          <textarea id="draft" class="mt-1 w-full rounded-2xl p-3" rows="5" maxlength="700"></textarea>
-        </label>
-        <button id="copy-google" class="btn btn-primary mt-4 w-full rounded-2xl px-4 py-3 font-medium" type="button">Copy and open Google</button>
-      </div>
+      <h2 class="text-xl font-semibold tracking-tight">Opening Google…</h2>
+      <p class="mt-2 text-sm leading-6 text-[#9aa3b5]">Thanks for the high rating. We're sending you to the Google review page.</p>
+      <a id="google-link" class="btn btn-primary mt-4 hidden inline-flex w-full items-center justify-center rounded-2xl px-4 py-3 font-medium" href="#" rel="noopener noreferrer">Continue to Google</a>
     </section>
 
     <form id="private-form" class="glass rise mt-4 hidden rounded-[28px] p-5">
@@ -57,7 +47,6 @@
     <p id="result" class="mt-4 text-sm text-[#c5cbe0]"></p>
     <p class="mt-auto pt-8 text-sm"><a class="text-indigo-200" href="/">Back to the Vouch dashboard</a></p>
   </main>
-  <div id="toast" class="toast glass rounded-full px-4 py-2 text-sm">Copied, just paste it on Google</div>
   <script src="/feedback.js"></script>
 </body>
 </html>
