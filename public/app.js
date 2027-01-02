@@ -743,8 +743,8 @@ function moveIndicator() {
   const indicator = document.getElementById("nav-indicator");
   const active = document.querySelector(".index .nav-btn.is-active");
   if (!indicator || !active) return;
-  indicator.style.width = `${active.offsetWidth - 16}px`;
-  indicator.style.transform = `translateX(${active.offsetLeft}px)`;
+  indicator.style.width = `${active.offsetWidth}px`;
+  indicator.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
 }
 
 function render(animate = true) {
@@ -766,6 +766,7 @@ function render(animate = true) {
     view.classList.add("view-enter");
   }
   rollNumbers(view);
+  view.querySelectorAll(".panel, .poster, .kpi, .note").forEach((card) => card.classList.add("spot"));
   requestAnimationFrame(() => {
     view.querySelectorAll("[data-fill]").forEach((el) => { el.style.setProperty("--fill", el.dataset.fill); });
   });
@@ -1204,3 +1205,18 @@ load().catch((error) => {
     </div>`;
   document.getElementById("retry").onclick = () => window.location.reload();
 });
+
+/* ---------- Pointer spotlight on cards (presentation only) ---------- */
+if (!reduceMotion && window.matchMedia("(hover: hover)").matches) {
+  let spotFrame = 0;
+  document.getElementById("view").addEventListener("pointermove", (event) => {
+    const card = event.target.closest(".spot");
+    if (!card || spotFrame) return;
+    spotFrame = requestAnimationFrame(() => {
+      spotFrame = 0;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+      card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+    });
+  });
+}

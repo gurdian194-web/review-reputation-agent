@@ -57,3 +57,31 @@ Custom SVG icons only. No gradients behind text blocks. No emojis.
 
 ## References (Biblioteca Webs Premium v2, via web-anti-generica)
 Vercel (engineering minimalism, giant type on a quiet canvas), Haven Constructions (oversized type in one colour, contractor-adjacent), Linear (finish level only).
+
+---
+
+## v2 — "The Fork, softened" (after Iker's live review: too editorial and rough)
+The concept stays (two roads, gold public / sky private, the 3.9 as the hero number). The finish changes to a
+modern premium SaaS: **soft precision + data as design**.
+
+- **One radius:** 12px on buttons, inputs, cards, drawer, palette and toasts. Tags and counters are pills (999px), e.g. the "Live" chip.
+- **Type:** Geist for everything (display weight 600, tight tracking), sentence-case labels. No uppercase typewriter labels; Geist Mono kept only as a fallback stack.
+- **Surfaces:** cool canvas #F4F5F7 (dark #0B0C0F), white cards with 1px hairline and layered soft shadows; no hard ink rules, no offset shadows.
+- **Buttons:** 42px (customer page 56px). Primary = solid ink with a gold icon; secondary = white with hairline; quiet = text. Hover lifts 1px with a deeper shadow, press scales to .97.
+- **Navigation:** segmented pill tabs with a white indicator that slides on a spring. Mobile: bottom tab bar with an active pill; content clears it with `calc(116px + safe-area)` bottom padding, and the reply drawer becomes a bottom sheet.
+
+### Motion score v2
+| Where | Device |
+|---|---|
+| Load | Header fades up with a blur-in; cards enter in a 70ms stagger (rise + slight scale) |
+| Score / KPIs / fork counts | Numbers count up (existing roll), meter pills fill in sequence, topic bars grow in sequence |
+| Fork | Roads draw, then light dots travel them (paused under reduced motion) |
+| Cards | Hover lift + shadow, a gold underline grows under each KPI, a faint gold spotlight follows the pointer (hover devices only) |
+| Lists | Rows get a rounded hover fill; avatars pop slightly |
+| Customer stars | Tiles lift on hover, fill gold from the bottom in sequence, the chosen star springs; panels unfold with a scale-in |
+
+Everything is transform/opacity/filter, CSS-only except the pointer spotlight (one rAF-throttled listener). Reduced motion turns it all off.
+
+### References v2
+Mercury and Attio (current premium SaaS dashboards: calm light surfaces, soft cards, data that feels expensive), Stripe
+(motion polish on numbers and states), Linear (finish level only). Patterns taken, no layout copied.
